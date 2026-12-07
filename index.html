@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6f5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Vokabeltrainer</title>
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a28;--muted:#6b7672;--accent:#2f6f5e;--accent2:#e4efe9;--ok:#2e8b57;--okbg:#e3f3e9;--bad:#c0473a;--badbg:#f8e5e2;--warn:#b7791f;--line:#e3dfd6;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header h1{font-size:1.1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:1rem;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 4px 10px}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 16px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{background:var(--card);border-color:var(--bad);color:var(--bad)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.block{display:block;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.listcard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;color:inherit}
+.listcard .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.listcard .name{font-weight:650;font-size:1.05rem}
+.meta{color:var(--muted);font-size:.88rem;margin-top:4px}
+.bar{height:8px;background:var(--accent2);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.badge{font-size:.75rem;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
+.badge.new{background:#eef0f7;color:#4a5a8a}
+.badge.prog{background:#fdf1dc;color:var(--warn)}
+.badge.done{background:var(--okbg);color:var(--ok)}
+.badge.empty{background:#eee;color:#888}
+.empty-state{text-align:center;color:var(--muted);padding:30px 10px}
+label.f{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+input[type=text],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:120px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.words{width:100%;border-collapse:collapse}
+.words th{font-size:.8rem;color:var(--muted);text-align:left;font-weight:600;padding:6px 4px}
+.words td{padding:3px 2px;vertical-align:middle}
+.words input{padding:8px 9px}
+.words .del{border:0;background:none;color:var(--muted);font-size:1.2rem;padding:4px 8px}
+.words input.missing{border-color:var(--bad);background:var(--badbg)}
+.wordlist{list-style:none;padding:0;margin:0}
+.wordlist li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.wordlist li:last-child{border-bottom:0}
+.wordlist .s{flex:1}
+.wordlist .t{flex:1;color:var(--muted)}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;color:#fff;font-size:.9rem;flex:none;padding:0}
+.tick.on{background:var(--ok);border-color:var(--ok)}
+.progress-big{display:flex;align-items:baseline;gap:8px}
+.progress-big b{font-size:1.8rem}
+.ocr{background:var(--accent2);border-radius:12px;padding:12px;margin-top:12px;font-size:.92rem}
+.note{font-size:.88rem;color:var(--muted);margin:8px 2px}
+.learn{text-align:center;padding:26px 18px}
+.learn .lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.learn .word{font-size:1.9rem;font-weight:650;margin:6px 0 4px;word-break:break-word;min-height:2.4rem}
+.learn .reveal{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
+.learn .tgt{transition:opacity .05s;user-select:none}
+.counter{text-align:center;color:var(--muted);font-size:.9rem;margin:4px 0 12px}
+.slider{-webkit-appearance:none;appearance:none;width:100%;height:46px;background:var(--accent2);border-radius:99px;margin:22px 0 6px;padding:0 4px}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab}
+.slider::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab}
+.hint{font-size:.85rem;color:var(--muted);margin-bottom:18px}
+.answer{text-align:center;font-size:1.3rem;margin-top:18px}
+.answer.ok{border-color:var(--ok);background:var(--okbg)}
+.answer.bad{border-color:var(--bad);background:var(--badbg)}
+.feedback{min-height:1.5rem;margin:12px 0;font-weight:600}
+.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}.feedback.warn{color:var(--warn)}
+.summary{text-align:center;padding:30px 16px}
+.summary .big{font-size:3rem;font-weight:700;color:var(--accent)}
+.toggle{display:flex;background:var(--accent2);border-radius:12px;padding:4px;margin-bottom:14px}
+.toggle button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
+.toggle button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.small{font-size:.85rem}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+</style>
+</head>
+<body>
+<header><button id="back" hidden aria-label="Zurück">‹</button><h1 id="title">Vokabeltrainer</h1></header>
+<main id="app"></main>
+
+<script>
+/* ---------- Speicher ---------- */
+const KEY = 'vokabeltrainer.v1';
+let db = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {lists:[]}; }catch(e){ return {lists:[]}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ alert('Speichern fehlgeschlagen: '+e.message); } }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+const LANGS = {eng:'Englisch',fra:'Französisch',spa:'Spanisch',ita:'Italienisch',lat:'Latein',nld:'Niederländisch',por:'Portugiesisch',tur:'Türkisch',pol:'Polnisch',rus:'Russisch'};
+
+/* ---------- Helfer ---------- */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d=new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const fmtDate = d => d ? new Date(d+'T00:00').toLocaleDateString('de-DE') : '';
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const getList = id => db.lists.find(l => l.id === id);
+const langName = code => LANGS[code] || 'Fremdsprache';
+
+function setHeader(title, backFn){
+  $('#title').textContent = title;
+  const b = $('#back');
+  b.hidden = !backFn;
+  b.onclick = backFn || null;
+  window.scrollTo(0,0);
+}
+
+function status(l){
+  const total = l.words.length, known = l.words.filter(w=>w.known).length;
+  if (!total) return {key:'empty', label:'Leer', known, total};
+  if (known === total) return {key:'done', label:'Gelernt', known, total};
+  if (!known && !l.lastLearned) return {key:'new', label:'Neu', known, total};
+  return {key:'prog', label:'In Arbeit', known, total};
+}
+
+/* ---------- Übersicht ---------- */
+function viewHome(){
+  setHeader('Vokabeltrainer', null);
+  const lists = [...db.lists].sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const open = lists.filter(l => status(l).key !== 'done');
+  const done = lists.filter(l => status(l).key === 'done');
+  const card = l => {
+    const s = status(l), pct = s.total ? Math.round(s.known/s.total*100) : 0;
+    return `<button class="listcard" data-id="${l.id}">
+      <div class="top"><span class="name">${esc(l.name)}</span><span class="badge ${s.key}">${s.label}</span></div>
+      <div class="meta">${fmtDate(l.date)} · ${langName(l.lang)} · ${s.known}/${s.total} gewusst${l.lastLearned ? ' · zuletzt gelernt '+fmtDate(l.lastLearned) : ''}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div></button>`;
+  };
+  app.innerHTML = `
+    <button class="btn primary block" id="new">+ Neue Liste</button>
+    ${!lists.length ? `<div class="empty-state">Noch keine Listen.<br>Scanne eine Buchseite oder tippe Vokabeln ein.</div>` : ''}
+    ${open.length ? `<h2>Noch zu lernen (${open.length})</h2>${open.map(card).join('')}` : ''}
+    ${done.length ? `<h2>Gelernt (${done.length})</h2>${done.map(card).join('')}` : ''}
+    <hr>
+    <h2>Daten sichern</h2>
+    <p class="note">Deine Listen sind nur in diesem Browser auf diesem Gerät gespeichert. Mit einem Backup kannst du sie sichern oder auf ein anderes Gerät übertragen.</p>
+    <div class="row"><button class="btn" id="exp">Backup speichern</button><button class="btn" id="imp">Backup laden</button></div>
+    <input type="file" id="impFile" accept="application/json,.json" hidden>`;
+  $('#new').onclick = () => viewEditor(null);
+  app.querySelectorAll('.listcard').forEach(b => b.onclick = () => viewList(b.dataset.id));
+  $('#exp').onclick = exportData;
+  $('#imp').onclick = () => $('#impFile').click();
+  $('#impFile').onchange = e => importData(e.target.files[0]);
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `vokabeln-backup-${today()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importData(file){
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = JSON.parse(r.result);
+      if (!data || !Array.isArray(data.lists)) throw new Error('Keine gültige Backup-Datei');
+      let added = 0, replaced = 0;
+      data.lists.forEach(l => {
+        const i = db.lists.findIndex(x => x.id === l.id);
+        if (i >= 0){ db.lists[i] = l; replaced++; } else { db.lists.push(l); added++; }
+      });
+      save(); alert(`Backup geladen: ${added} neu, ${replaced} aktualisiert.`); viewHome();
+    }catch(e){ alert('Import fehlgeschlagen: '+e.message); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Liste ansehen ---------- */
+function viewList(id){
+  const l = getList(id); if (!l) return viewHome();
+  setHeader(l.name, viewHome);
+  const s = status(l), pct = s.total ? Math.round(s.known/s.total*100) : 0;
+  app.innerHTML = `
+    <div class="card">
+      <div class="top row" style="justify-content:space-between;align-items:center">
+        <div class="progress-big"><b>${pct}%</b><span class="meta">${s.known} von ${s.total} gewusst</span></div>
+        <span class="badge ${s.key}">${s.label}</span>
+      </div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="meta">${fmtDate(l.date)} · ${langName(l.lang)}${l.lastLearned ? ' · zuletzt gelernt '+fmtDate(l.lastLearned) : ''}</div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="lr" ${s.total?'':'disabled'}>Lernen: Aufdecken</button>
+      <button class="btn primary" id="lw" ${s.total?'':'disabled'}>Lernen: Schreiben</button>
+    </div>
+    <h2>Vokabeln</h2>
+    <div class="card" style="padding:4px 12px">
+      ${s.total ? `<ul class="wordlist">${l.words.map(w => `
+        <li><span class="s">${esc(w.src)}</span><span class="t">${esc(w.tgt)}</span>
+        <button class="tick ${w.known?'on':''}" data-w="${w.id}" title="Gewusst umschalten">✓</button></li>`).join('')}</ul>`
+      : `<div class="empty-state">Keine Vokabeln in dieser Liste.</div>`}
+    </div>
+    <p class="note">Tipp: Mit dem Haken kannst du einzelne Vokabeln manuell als gewusst markieren oder zurücksetzen.</p>
+    <div class="row">
+      <button class="btn" id="edit">Bearbeiten</button>
+      <button class="btn" id="reset">Fortschritt zurücksetzen</button>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn danger" id="del">Liste löschen</button></div>`;
+  $('#lr').onclick = () => startLearn(id, 'reveal');
+  $('#lw').onclick = () => startLearn(id, 'write');
+  $('#edit').onclick = () => viewEditor(id);
+  $('#reset').onclick = () => { if (confirm('Fortschritt dieser Liste zurücksetzen?')){ l.words.forEach(w => w.known=false); l.lastLearned=null; save(); viewList(id);} };
+  $('#del').onclick = () => { if (confirm(`Liste „${l.name}“ wirklich löschen?`)){ db.lists = db.lists.filter(x => x.id !== id); save(); viewHome(); } };
+  app.querySelectorAll('.tick').forEach(b => b.onclick = () => {
+    const w = l.words.find(x => x.id === b.dataset.w); w.known = !w.known; save(); viewList(id);
+  });
+}
+
+/* ---------- Liste anlegen / bearbeiten ---------- */
+let draft = null;
+function viewEditor(id){
+  const l = id ? getList(id) : null;
+  draft = l ? JSON.parse(JSON.stringify(l))
+            : {id:null, name:'', date:today(), lang: localStorage.getItem(KEY+'.lang') || 'eng', words:[]};
+  const back = () => { if (draft.words.length && !confirm('Änderungen verwerfen?')) return; id ? viewList(id) : viewHome(); };
+  setHeader(l ? 'Liste bearbeiten' : 'Neue Liste', back);
+  app.innerHTML = `
+    <div class="card">
+      <label class="f" for="name">Bezeichnung</label>
+      <input type="text" id="name" placeholder="z. B. Unit 3 – Seite 42" value="${esc(draft.name)}">
+      <div class="grid2">
+        <div><label class="f" for="date">Datum</label><input type="date" id="date" value="${esc(draft.date)}"></div>
+        <div><label class="f" for="lang">Fremdsprache</label>
+          <select id="lang">${Object.entries(LANGS).map(([k,v]) => `<option value="${k}" ${k===draft.lang?'selected':''}>${v}</option>`).join('')}</select></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row">
+        <button class="btn primary" id="scan">📷 Seite scannen</button>
+        <button class="btn" id="pasteBtn">Text einfügen</button>
+      </div>
+      <input type="file" id="scanFile" accept="image/*" hidden>
+      <p class="note">Fotografiere möglichst nur den Vokabelteil, gerade und gut beleuchtet. Mehrere Seiten nacheinander scannen geht auch – neue Vokabeln werden angehängt.</p>
+      <div id="ocr" class="ocr" hidden></div>
+      <div id="pasteBox" hidden>
+        <textarea id="pasteText" placeholder="Eine Vokabel pro Zeile, z. B.&#10;house - Haus&#10;to go - gehen"></textarea>
+        <button class="btn block" id="pasteGo" style="margin-top:8px">Übernehmen</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+        <b id="count"></b>
+        <button class="btn small" id="swap" title="Spalten tauschen">⇄ Spalten tauschen</button>
+      </div>
+      <table class="words"><thead><tr><th>Deutsch</th><th id="thTgt">${langName(draft.lang)}</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <button class="btn block" id="add" style="margin-top:8px">+ Zeile</button>
+    </div>
+    <button class="btn primary block" id="save">Liste speichern</button>`;
+
+  $('#name').oninput = e => draft.name = e.target.value;
+  $('#date').oninput = e => draft.date = e.target.value;
+  $('#lang').onchange = e => { draft.lang = e.target.value; localStorage.setItem(KEY+'.lang', draft.lang); $('#thTgt').textContent = langName(draft.lang); };
+  $('#scan').onclick = () => $('#scanFile').click();
+  $('#scanFile').onchange = async e => { const f = e.target.files[0]; e.target.value=''; if (f) await scanImage(f); };
+  $('#pasteBtn').onclick = () => { const b = $('#pasteBox'); b.hidden = !b.hidden; if (!b.hidden) $('#pasteText').focus(); };
+  $('#pasteGo').onclick = () => {
+    const n = addParsed($('#pasteText').value);
+    $('#pasteText').value=''; $('#pasteBox').hidden = true;
+    if (!n) alert('Keine Vokabeln erkannt.');
+  };
+  $('#swap').onclick = () => { draft.words.forEach(w => [w.src, w.tgt] = [w.tgt, w.src]); renderRows(); };
+  $('#add').onclick = () => { draft.words.push(newWord('','')); renderRows(); const ins = app.querySelectorAll('#rows tr:last-child input'); ins[0] && ins[0].focus(); };
+  $('#save').onclick = saveDraft;
+  renderRows();
+}
+
+function newWord(src, tgt){ return {id:uid(), src, tgt, known:false}; }
+
+function renderRows(){
+  $('#rows').innerHTML = draft.words.map((w,i) => `<tr>
+    <td><input type="text" data-i="${i}" data-k="src" value="${esc(w.src)}" class="${w.src.trim()?'':'missing'}"></td>
+    <td><input type="text" data-i="${i}" data-k="tgt" value="${esc(w.tgt)}" class="${w.tgt.trim()?'':'missing'}" autocapitalize="off"></td>
+    <td><button class="del" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('');
+  $('#rows').querySelectorAll('input').forEach(inp => inp.oninput = e => {
+    const w = draft.words[+e.target.dataset.i], k = e.target.dataset.k;
+    if (k === 'tgt' && w.tgt !== e.target.value) w.known = false;   // geänderte Lösung = neu lernen
+    w[k] = e.target.value;
+    e.target.classList.toggle('missing', !e.target.value.trim());
+  });
+  $('#rows').querySelectorAll('.del').forEach(b => b.onclick = () => { draft.words.splice(+b.dataset.i, 1); renderRows(); });
+  $('#count').textContent = `${draft.words.length} Vokabel${draft.words.length===1?'':'n'}`;
+}
+
+function saveDraft(){
+  draft.words = draft.words.map(w => ({...w, src:w.src.trim(), tgt:w.tgt.trim()})).filter(w => w.src || w.tgt);
+  if (!draft.name.trim()) draft.name = `Liste vom ${fmtDate(draft.date || today())}`;
+  const incomplete = draft.words.filter(w => !w.src || !w.tgt).length;
+  if (incomplete && !confirm(`${incomplete} Zeile(n) sind unvollständig und werden nicht gespeichert. Trotzdem speichern?`)) return;
+  draft.words = draft.words.filter(w => w.src && w.tgt);
+  if (!draft.id){ draft.id = uid(); draft.created = new Date().toISOString(); draft.lastLearned = null; db.lists.push(draft); }
+  else { const i = db.lists.findIndex(l => l.id === draft.id); db.lists[i] = draft; }
+  save();
+  const id = draft.id; draft = null; viewList(id);
+}
+
+/* ---------- Text zerlegen (OCR & Einfügen) ---------- */
+// Annahme: links Fremdwort, rechts Deutsch (wie in den meisten Schulbüchern). Sonst „Spalten tauschen“.
+const SEPS = [/\t+/, /\s+[–—=]\s*|\s*[–—=]\s+|\s*[–—=]\s*/, /\s+-\s+/, /\s{2,}/, /\s*:\s+/];
+function splitLine(line){
+  for (const re of SEPS){
+    const m = line.match(re);
+    if (m && m.index > 0 && m.index + m[0].length < line.length)
+      return [line.slice(0, m.index).trim(), line.slice(m.index + m[0].length).trim()];
+  }
+  return null;
+}
+function addParsed(text){
+  let n = 0;
+  for (let raw of text.split(/\r?\n/)){
+    let line = raw.replace(/[|_~]+/g,' ').replace(/^\s*(\d+[.)]|[•·*►▪-])\s*/,'').replace(/[  ]+$/,'').trim();
+    if (line.replace(/[^\p{L}]/gu,'').length < 2) continue;      // Seitenzahlen, Müll
+    const p = splitLine(line);
+    if (p) draft.words.push(newWord(p[1], p[0]));
+    else   draft.words.push(newWord('', line));                    // unvollständig → rot markiert
+    n++;
+  }
+  renderRows();
+  return n;
+}
+
+/* ---------- Scannen (Texterkennung im Browser mit Tesseract.js) ---------- */
+function loadScript(src){ return new Promise((res,rej) => { const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Texterkennung konnte nicht geladen werden (Internet?)')); document.head.appendChild(s); }); }
+
+function prepImage(file){
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const long = Math.max(img.width, img.height);
+      let s = Math.min(1, 2400/long); if (long < 1200) s = 1200/long;
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, c.width, c.height);
+      const d = x.getImageData(0,0,c.width,c.height), p = d.data;
+      for (let i=0;i<p.length;i+=4){ let g=.299*p[i]+.587*p[i+1]+.114*p[i+2]; g=(g-128)*1.4+128; g=g<0?0:g>255?255:g; p[i]=p[i+1]=p[i+2]=g; }
+      x.putImageData(d,0,0); URL.revokeObjectURL(img.src); res(c);
+    };
+    img.onerror = () => rej(new Error('Bild konnte nicht geladen werden'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function scanImage(file){
+  const box = $('#ocr'); box.hidden = false;
+  const show = (t, p) => box.innerHTML = `${esc(t)}${p!=null ? `<div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>` : ''}`;
+  const labels = {'loading tesseract core':'Texterkennung wird geladen…','initializing tesseract':'Starte…','loading language traineddata':'Sprachdaten werden geladen (nur beim ersten Mal)…','initializing api':'Starte…','recognizing text':'Text wird erkannt…'};
+  $('#scan').disabled = true;
+  try{
+    show('Bild wird vorbereitet…', 0);
+    const canvas = await prepImage(file);
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    const worker = await Tesseract.createWorker(`${draft.lang}+deu`, 1, {
+      logger: m => { if (m.status) show(labels[m.status] || m.status, m.progress); }
+    });
+    await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
+    const { data } = await worker.recognize(canvas);
+    await worker.terminate();
+    const n = addParsed(data.text);
+    box.innerHTML = n ? `✓ ${n} Zeilen erkannt. Bitte kurz prüfen: rot markierte Felder ergänzen, Fehler korrigieren. Falls Deutsch und ${esc(langName(draft.lang))} vertauscht sind: „Spalten tauschen“.`
+                      : 'Leider keinen Text erkannt. Versuch ein schärferes, helleres Foto.';
+  }catch(e){ box.textContent = 'Fehler: ' + e.message; }
+  finally{ $('#scan').disabled = false; }
+}
+
+/* ---------- Lernen ---------- */
+let S = null;
+function startLearn(id, mode, onlyIds){
+  const l = getList(id);
+  let ids = onlyIds || l.words.filter(w => !w.known).map(w => w.id);
+  if (!ids.length){
+    if (!confirm('Du kannst schon alle Vokabeln dieser Liste. Alle noch einmal wiederholen?')) return;
+    ids = l.words.map(w => w.id);
+  }
+  S = {id, mode, queue: shuffle([...ids]), i:0, right:[], wrong:[], busy:false};
+  l.lastLearned = today(); save();
+  renderLearn();
+}
+
+function renderLearn(){
+  const l = getList(S.id);
+  setHeader(l.name, () => { S = null; viewList(l.id); });
+  if (S.i >= S.queue.length) return renderSummary(l);
+  const w = l.words.find(x => x.id === S.queue[S.i]);
+  const tabs = `<div class="toggle"><button data-m="reveal" class="${S.mode==='reveal'?'on':''}">Aufdecken</button><button data-m="write" class="${S.mode==='write'?'on':''}">Schreiben</button></div>
+    <div class="counter">${S.i+1} / ${S.queue.length} · ✓ ${S.right.length} · ✗ ${S.wrong.length}</div>`;
+
+  if (S.mode === 'reveal'){
+    app.innerHTML = `${tabs}<div class="card learn">
+      <div class="lbl">Deutsch</div><div class="word">${esc(w.src)}</div>
+      <div class="reveal"><div class="lbl">${esc(langName(l.lang))}</div>
+        <div class="word tgt" id="tgt" style="opacity:0;filter:blur(10px)">${esc(w.tgt)}</div></div>
+      <input type="range" class="slider" id="slider" min="0" max="100" value="0" aria-label="Aufdecken">
+      <div class="hint" id="hint">→ Schieben zum Aufdecken</div>
+      <div class="row"><button class="btn bad" id="no">✗ Noch nicht</button><button class="btn ok" id="yes" disabled>✓ Kann ich</button></div>
+    </div>`;
+    const sl = $('#slider'), t = $('#tgt');
+    sl.oninput = () => {
+      const v = sl.value/100;
+      t.style.opacity = v; t.style.filter = `blur(${(1-v)*10}px)`;
+      if (v >= .8){ $('#yes').disabled = false; $('#hint').textContent = 'Gewusst?'; }
+    };
+    $('#yes').onclick = () => answer(w, true);
+    $('#no').onclick = () => answer(w, false);
+  } else {
+    app.innerHTML = `${tabs}<div class="card learn">
+      <div class="lbl">Deutsch</div><div class="word">${esc(w.src)}</div>
+      <input type="text" class="answer" id="ans" placeholder="${esc(langName(l.lang))} schreiben…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <div class="feedback" id="fb"></div>
+      <div class="row" id="actions"><button class="btn" id="skip">Weiß ich nicht</button><button class="btn primary" id="check">Prüfen</button></div>
+    </div>`;
+    const ans = $('#ans'); ans.focus();
+    const doCheck = () => {
+      if (S.busy) return;
+      const r = checkAnswer(ans.value, w.tgt);
+      if (r === 'empty') return;
+      if (r === 'ok' || r === 'accent'){
+        ans.classList.add('ok'); ans.readOnly = true;
+        $('#fb').className = 'feedback ' + (r==='ok'?'ok':'warn');
+        $('#fb').innerHTML = r === 'ok' ? '✓ Richtig!' : `✓ Richtig – achte auf die Schreibweise: <b>${esc(w.tgt)}</b>`;
+        S.busy = true; setTimeout(() => answer(w, true), r === 'ok' ? 700 : 1600);
+      } else showWrong(w);
+    };
+    ans.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); doCheck(); } };
+    $('#check').onclick = doCheck;
+    $('#skip').onclick = () => showWrong(w, true);
+  }
+  app.querySelectorAll('.toggle button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; S.busy=false; renderLearn(); });
+}
+
+function showWrong(w, skipped){
+  const ans = $('#ans'); ans.readOnly = true; if (!skipped) ans.classList.add('bad');
+  $('#fb').className = 'feedback bad';
+  $('#fb').innerHTML = `${skipped ? '' : '✗ Leider falsch. '}Richtig ist: <b>${esc(w.tgt)}</b>`;
+  $('#actions').innerHTML = `${skipped ? '' : '<button class="btn" id="override">War doch richtig</button>'}<button class="btn primary" id="next">Weiter</button>`;
+  if (!skipped) $('#override').onclick = () => answer(w, true);
+  $('#next').onclick = () => answer(w, false);
+  $('#next').focus();
+  ans.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); answer(w, false); } };
+}
+
+function answer(w, ok){
+  w.known = ok; save();
+  (ok ? S.right : S.wrong).push(w.id);
+  S.i++; S.busy = false;
+  renderLearn();
+}
+
+function renderSummary(l){
+  const s = status(l);
+  app.innerHTML = `<div class="card summary">
+    <div class="big">${S.right.length}/${S.queue.length}</div>
+    <p>${S.wrong.length ? `${S.wrong.length} Vokabel${S.wrong.length===1?'':'n'} noch nicht gewusst.` : 'Alles gewusst – stark! 🎉'}</p>
+    <p class="meta">Gesamte Liste: ${s.known} von ${s.total} gewusst${s.key==='done' ? ' – Liste ist gelernt.' : ''}</p>
+    <div class="row" style="margin-top:18px;flex-direction:column">
+      ${S.wrong.length ? `<button class="btn primary" id="again">Falsche wiederholen</button>` : ''}
+      <button class="btn" id="toList">Zur Liste</button>
+      <button class="btn" id="toHome">Zur Übersicht</button>
+    </div></div>`;
+  if (S.wrong.length) $('#again').onclick = () => startLearn(l.id, S.mode, [...S.wrong]);
+  $('#toList').onclick = () => { S=null; viewList(l.id); };
+  $('#toHome').onclick = () => { S=null; viewHome(); };
+}
+
+/* Antwort prüfen: Groß/klein egal, Alternativen mit , ; / erlaubt, Klammerteile optional */
+function norm(s){ return s.toLowerCase().replace(/[’`´]/g,"'").replace(/\s+/g,' ').replace(/[.!?¡¿]+$/,'').trim(); }
+function deacc(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss'); }
+function variants(t){
+  const set = new Set(), add = x => { x = norm(x); if (x) set.add(x); };
+  const forms = p => { add(p); add(p.replace(/\([^)]*\)/g,'')); add(p.replace(/[()]/g,'')); };
+  forms(t); t.split(/[,;\/]/).forEach(forms);
+  return [...set];
+}
+function checkAnswer(input, target){
+  const a = norm(input); if (!a) return 'empty';
+  const v = variants(target);
+  if (v.includes(a)) return 'ok';
+  if (v.map(deacc).includes(deacc(a))) return 'accent';
+  return 'wrong';
+}
+
+viewHome();
+</script>
+</body>
+</html>
