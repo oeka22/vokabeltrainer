@@ -3,110 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2f6f5e">
+<meta name="theme-color" content="#6c4cf5">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Vokabeltrainer</title>
 <meta name="claude:search" content="Einfacher Vokabeltrainer im Browser. Buchseite fotografieren, Vokabeln per Texterkennung in Listen übernehmen, mit Schieber aufdecken oder Fremdwort schreiben. Übersicht mit Lernfortschritt pro Liste. Karteikarten-App.">
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a28;--muted:#6b7672;--accent:#2f6f5e;--accent2:#e4efe9;--ok:#2e8b57;--okbg:#e3f3e9;--bad:#c0473a;--badbg:#f8e5e2;--warn:#b7791f;--line:#e3dfd6;--r:14px}
-*{box-sizing:border-box}
+/* Farbenfroh & rund: Nunito, Violett/Pink-Kopf, bunte Listen-Kacheln, Bedienung unten für den Daumen */
+:root{--bg:#fff6ee;--card:#fff;--ink:#2b2540;--muted:#7a7290;--pri:#6c4cf5;--pri2:#efeaff;--pink:#ff5fa2;--coral:#ff6f61;--sun:#ffc53d;--mint:#1fbf8f;--sky:#3fa9f5;
+  --ok:#1fbf8f;--okbg:#e2f8f0;--bad:#ff5a5f;--badbg:#ffe8e8;--warn:#e69500;--line:#efe6dc;--r:22px;--dockh:84px}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:16px}
-header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
-header h1{font-size:1.1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:1rem;cursor:pointer}
-main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
-h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 4px 10px}
+body{font-family:"Nunito",ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font-size:17px;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(120deg,var(--pri),var(--pink));color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px rgba(108,76,245,.25)}
+header h1{font-size:1.2rem;font-weight:800;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.22);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:1.4rem;font-weight:800;cursor:pointer}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(var(--dockh) + 40px + env(safe-area-inset-bottom))}
+h2{font-size:.95rem;font-weight:800;color:var(--muted);margin:24px 6px 10px}
 button{font:inherit;cursor:pointer}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 16px;font-weight:600}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.btn.bad{background:var(--card);border-color:var(--bad);color:var(--bad)}
+.btn{border:0;background:var(--card);color:var(--ink);border-radius:18px;padding:14px 18px;font-weight:800;min-height:52px;box-shadow:0 2px 0 var(--line),0 1px 6px rgba(43,37,64,.06)}
+.btn.primary{background:var(--pri);color:#fff;box-shadow:0 3px 0 #4f33cf}
+.btn.ok{background:var(--mint);color:#fff;box-shadow:0 3px 0 #139a72}
+.btn.bad{background:var(--coral);color:#fff;box-shadow:0 3px 0 #d94f43}
+.btn.sun{background:var(--sun);color:#3a2a00;box-shadow:0 3px 0 #d9a21a}
 .btn.danger{color:var(--bad)}
+.btn:active{transform:translateY(2px);box-shadow:none}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.block{display:block;width:100%}
+.btn.small{min-height:40px;padding:8px 14px;font-size:.9rem}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>.btn{flex:1}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
-.listcard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;color:inherit}
-.listcard .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.listcard .name{font-weight:650;font-size:1.05rem}
-.meta{color:var(--muted);font-size:.88rem;margin-top:4px}
-.bar{height:8px;background:var(--accent2);border-radius:99px;overflow:hidden;margin-top:10px}
-.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
-.badge{font-size:.75rem;font-weight:700;padding:4px 9px;border-radius:99px;white-space:nowrap}
-.badge.new{background:#eef0f7;color:#4a5a8a}
-.badge.prog{background:#fdf1dc;color:var(--warn)}
-.badge.done{background:var(--okbg);color:var(--ok)}
+.card{background:var(--card);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:0 2px 12px rgba(43,37,64,.07)}
+/* Daumen-Leiste unten */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,rgba(255,246,238,0));display:flex;justify-content:center}
+#dock[hidden]{display:none}
+#dock .in{display:flex;gap:10px;width:100%;max-width:720px;align-items:center}
+#dock .in>.btn{flex:1;min-height:58px;font-size:1rem;white-space:nowrap;padding:12px 10px}
+#dock .in>.back{flex:none;width:58px;height:58px;padding:0;font-size:1.6rem;border-radius:50%}
+/* Listen-Kacheln */
+.listcard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:var(--card);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;color:inherit;box-shadow:0 2px 12px rgba(43,37,64,.07)}
+.ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.05rem}
+.listcard .body{flex:1}
+.listcard .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.listcard .name{font-weight:800;font-size:1.08rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{color:var(--muted);font-size:.88rem;margin-top:2px}
+.bar{height:10px;background:var(--pri2);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--sun),var(--mint));border-radius:99px;transition:width .3s}
+.badge{font-size:.75rem;font-weight:800;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.badge.new{background:#e3f2fe;color:#1d7fc8}
+.badge.prog{background:#fff2cc;color:#9a6a00}
+.badge.done{background:var(--okbg);color:#11865f}
 .badge.empty{background:#eee;color:#888}
-.empty-state{text-align:center;color:var(--muted);padding:30px 10px}
-label.f{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
-input[type=text],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.empty-state{text-align:center;color:var(--muted);padding:34px 10px}
+.empty-state b{display:block;font-size:2.4rem;margin-bottom:6px}
+label.f{display:block;font-size:.88rem;font-weight:700;color:var(--muted);margin:12px 0 4px}
+input[type=text],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)}
 textarea{min-height:120px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.words{width:100%;border-collapse:collapse}
-.words th{font-size:.8rem;color:var(--muted);text-align:left;font-weight:600;padding:6px 4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.words{width:100%;border-collapse:collapse;table-layout:fixed}
+.words th{font-size:.82rem;color:var(--muted);text-align:left;font-weight:800;padding:6px 4px}
+.words th:last-child{width:40px}
 .words td{padding:3px 2px;vertical-align:middle}
-.words input{padding:8px 9px}
-.words .del{border:0;background:none;color:var(--muted);font-size:1.2rem;padding:4px 8px}
+.words input{padding:9px 10px;border-radius:12px}
+.words tr.hl input{border-color:var(--sun);background:#fff8e1}
+.words .del{border:0;background:none;color:var(--muted);font-size:1.2rem;width:40px;height:40px}
 .words input.missing{border-color:var(--bad);background:var(--badbg)}
 .wordlist{list-style:none;padding:0;margin:0}
-.wordlist li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.wordlist li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .wordlist li:last-child{border-bottom:0}
-.wordlist .s{flex:1}
-.wordlist .t{flex:1;color:var(--muted)}
-.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;color:#fff;font-size:.9rem;flex:none;padding:0}
-.tick.on{background:var(--ok);border-color:var(--ok)}
-.progress-big{display:flex;align-items:baseline;gap:8px}
-.progress-big b{font-size:1.8rem}
-.ocr{background:var(--accent2);border-radius:12px;padding:12px;margin-top:12px;font-size:.92rem}
-.note{font-size:.88rem;color:var(--muted);margin:8px 2px}
-.learn{text-align:center;padding:26px 18px}
-.learn .lbl{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.learn .word{font-size:1.9rem;font-weight:650;margin:6px 0 4px;word-break:break-word;min-height:2.4rem}
-.learn .reveal{margin-top:22px;padding-top:18px;border-top:1px dashed var(--line)}
-.learn .tgt{transition:opacity .05s;user-select:none}
-.counter{text-align:center;color:var(--muted);font-size:.9rem;margin:4px 0 12px}
-.slider{-webkit-appearance:none;appearance:none;width:100%;height:46px;background:var(--accent2);border-radius:99px;margin:22px 0 6px;padding:0 4px}
-.slider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab}
-.slider::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:grab}
-.hint{font-size:.85rem;color:var(--muted);margin-bottom:18px}
-.answer{text-align:center;font-size:1.3rem;margin-top:18px}
+.wordlist .w{flex:1;display:flex;gap:10px;border:0;background:none;text-align:left;padding:8px 2px;color:inherit;min-height:44px;align-items:center}
+.wordlist .s{flex:1;font-weight:700}
+.wordlist .t{flex:1;color:var(--pri)}
+.tick{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);background:#fff;color:#fff;font-size:1rem;flex:none;padding:0;font-weight:800}
+.tick.on{background:var(--mint);border-color:var(--mint)}
+.hero{background:linear-gradient(135deg,#7b5cff,#ff7ab6);color:#fff}
+.hero .meta{color:rgba(255,255,255,.85)}
+.hero .bar{background:rgba(255,255,255,.3)}
+.progress-big{display:flex;align-items:baseline;gap:10px}
+.progress-big b{font-size:2.4rem;font-weight:800;line-height:1}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ocr{background:var(--pri2);border-radius:18px;padding:14px;margin-top:12px;font-size:.95rem}
+.note{font-size:.9rem;color:var(--muted);margin:8px 4px}
+/* Lernen */
+.learnrow{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:12px;align-items:stretch}
+.learnrow .learn{min-height:max(330px,calc(100dvh - 290px))}
+.learn{text-align:center;padding:26px 16px;margin:0;display:flex;flex-direction:column;justify-content:center;min-height:330px}
+.learn .lbl{font-size:.8rem;font-weight:800;color:var(--muted)}
+.learn .word{font-size:2rem;font-weight:800;margin:6px 0 4px;word-break:break-word;min-height:2.6rem;line-height:1.15}
+.learn .reveal{margin-top:24px;padding-top:20px;border-top:3px dotted var(--line)}
+.learn .tgt{color:var(--pri);user-select:none}
+.vwrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+.vslider{position:relative;width:64px;height:210px;border-radius:32px;background:var(--pri2);touch-action:none;user-select:none;cursor:grab;overflow:hidden;outline:none}
+.vslider:focus-visible{box-shadow:0 0 0 3px var(--sun)}
+.vfill{position:absolute;left:0;right:0;top:0;height:64px;background:linear-gradient(var(--sun),var(--pink));border-radius:32px}
+.vthumb{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:#fff;color:var(--pri);display:grid;place-items:center;font-weight:800;font-size:1.4rem;box-shadow:0 3px 10px rgba(43,37,64,.25)}
+.vhint{font-size:.78rem;font-weight:800;color:var(--muted);text-align:center;line-height:1.2}
+.counter{display:flex;justify-content:center;gap:14px;color:var(--muted);font-size:.95rem;font-weight:700;margin:2px 0 12px}
+.counter .g{color:var(--mint)}.counter .r{color:var(--coral)}
+.answer{text-align:center;font-size:1.3rem;margin-top:18px;font-weight:700}
 .answer.ok{border-color:var(--ok);background:var(--okbg)}
 .answer.bad{border-color:var(--bad);background:var(--badbg)}
-.feedback{min-height:1.5rem;margin:12px 0;font-weight:600}
+.feedback{min-height:1.5rem;margin:12px 0;font-weight:800}
 .feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}.feedback.warn{color:var(--warn)}
-.summary{text-align:center;padding:30px 16px}
-.summary .big{font-size:3rem;font-weight:700;color:var(--accent)}
-.toggle{display:flex;background:var(--accent2);border-radius:12px;padding:4px;margin-bottom:14px}
-.toggle button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
-.toggle button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.small{font-size:.85rem}
-hr{border:0;border-top:1px solid var(--line);margin:22px 0}
-.crop{position:fixed;inset:0;background:#111;z-index:40;display:flex;flex-direction:column;color:#fff;padding-bottom:env(safe-area-inset-bottom)}
-.cropbar{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));font-size:.92rem;text-align:center;background:#000}
+.summary{text-align:center;padding:34px 16px}
+.summary .big{font-size:3.4rem;font-weight:800;background:linear-gradient(120deg,var(--pri),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.toggle{display:flex;background:var(--pri2);border-radius:18px;padding:5px;margin-bottom:10px}
+.toggle button{flex:1;border:0;background:none;padding:10px;border-radius:14px;font-weight:800;color:var(--muted);min-height:44px}
+.toggle button.on{background:#fff;color:var(--pri);box-shadow:0 2px 6px rgba(43,37,64,.1)}
+hr{border:0;border-top:2px dashed var(--line);margin:24px 0}
+.crop{position:fixed;inset:0;background:#15121f;z-index:40;display:flex;flex-direction:column;color:#fff;padding-bottom:env(safe-area-inset-bottom)}
+.cropbar{padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));font-size:.95rem;font-weight:700;text-align:center;background:linear-gradient(120deg,var(--pri),var(--pink))}
 .cropstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px;overflow:hidden}
 .cropwrap{position:relative;display:inline-block;line-height:0;overflow:hidden;touch-action:none;user-select:none}
-.cropwrap canvas{display:block;max-width:calc(100vw - 28px);max-height:calc(100vh - 230px);width:auto;height:auto}
-.cropbox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none}
+.cropwrap canvas{display:block;max-width:calc(100vw - 28px);max-height:calc(100vh - 250px);width:auto;height:auto}
+.cropbox{position:absolute;border:3px solid var(--sun);box-shadow:0 0 0 9999px rgba(0,0,0,.55);cursor:move;touch-action:none}
 .cropbox .h{position:absolute;width:44px;height:44px;touch-action:none}
-.cropbox .h::after{content:"";position:absolute;left:13px;top:13px;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+.cropbox .h::after{content:"";position:absolute;left:12px;top:12px;width:20px;height:20px;border-radius:50%;background:var(--sun);border:3px solid #fff}
 .cropbox .nw{left:-22px;top:-22px;cursor:nwse-resize}.cropbox .ne{right:-22px;top:-22px;cursor:nesw-resize}
 .cropbox .sw{left:-22px;bottom:-22px;cursor:nesw-resize}.cropbox .se{right:-22px;bottom:-22px;cursor:nwse-resize}
-.cropctl{padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;max-width:720px;width:100%;margin:0 auto}
-.colrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.cropctl{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px;max-width:720px;width:100%;margin:0 auto}
+.colrow{background:#fff;border-radius:16px;padding:12px;margin-top:10px}
 .colhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.colhead span{font-weight:650;white-space:nowrap}
-.colhead select{padding:8px 10px}
-.colprev{font-size:.85rem;color:var(--muted);line-height:1.35;overflow:hidden;text-overflow:ellipsis}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
-.dlgbox{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-.dlgbox p{margin:0 0 18px;line-height:1.45}
+.colhead span{font-weight:800;white-space:nowrap}
+.colhead select{padding:10px}
+.colprev{font-size:.88rem;color:var(--muted);line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.dlg{position:fixed;inset:0;background:rgba(43,37,64,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:50}
+.dlgbox{background:#fff;border-radius:24px;padding:22px;max-width:480px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.dlgbox p{margin:0 0 18px;line-height:1.45;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><button id="back" hidden aria-label="Zurück">‹</button><h1 id="title">Vokabeltrainer</h1></header>
 <main id="app"></main>
+<nav id="dock" hidden></nav>
 
 <script>
 /* ---------- Speicher ---------- */
@@ -147,6 +179,17 @@ function setHeader(title, backFn){
   b.onclick = backFn || null;
   window.scrollTo(0,0);
 }
+/* Daumen-Leiste unten: optional Zurück-Knopf + Aktionen */
+function setDock(html, backFn){
+  const d = $('#dock');
+  if (!html && !backFn){ d.hidden = true; d.innerHTML = ''; return; }
+  d.hidden = false;
+  d.innerHTML = `<div class="in">${backFn ? '<button class="btn back" id="dBack" aria-label="Zurück">‹</button>' : ''}${html||''}</div>`;
+  if (backFn) $('#dBack').onclick = backFn;
+}
+const COLORS = ['#6c4cf5','#ff5fa2','#3fa9f5','#1fbf8f','#ff8a3d','#f5b700','#9b5cf6','#00b3b3'];
+const colorOf = id => { let h=0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0))|0; return COLORS[Math.abs(h)%COLORS.length]; };
+const LANG_ABBR = {eng:'EN',fra:'FR',spa:'ES',ita:'IT',lat:'LA',nld:'NL',por:'PT',tur:'TR',pol:'PL',rus:'RU'};
 
 function status(l){
   const total = l.words.length, known = l.words.filter(w=>w.known).length;
@@ -165,20 +208,23 @@ function viewHome(){
   const card = l => {
     const s = status(l), pct = s.total ? Math.round(s.known/s.total*100) : 0;
     return `<button class="listcard" data-id="${l.id}">
-      <div class="top"><span class="name">${esc(l.name)}</span><span class="badge ${s.key}">${s.label}</span></div>
-      <div class="meta">${fmtDate(l.date)} · ${langName(l.lang)} · ${s.known}/${s.total} gewusst${l.lastLearned ? ' · zuletzt gelernt '+fmtDate(l.lastLearned) : ''}</div>
-      <div class="bar"><i style="width:${pct}%"></i></div></button>`;
+      <span class="ico" style="background:${colorOf(l.id)}">${LANG_ABBR[l.lang]||'?'}</span>
+      <span class="body">
+        <span class="top"><span class="name">${esc(l.name)}</span><span class="badge ${s.key}">${s.label}</span></span>
+        <span class="meta" style="display:block">${fmtDate(l.date)} · ${s.known}/${s.total} gewusst</span>
+        <span class="bar" style="display:block"><i style="width:${pct}%"></i></span>
+      </span></button>`;
   };
   app.innerHTML = `
-    <button class="btn primary block" id="new">+ Neue Liste</button>
-    ${!lists.length ? `<div class="empty-state">Noch keine Listen.<br>Scanne eine Buchseite oder tippe Vokabeln ein.</div>` : ''}
-    ${open.length ? `<h2>Noch zu lernen (${open.length})</h2>${open.map(card).join('')}` : ''}
-    ${done.length ? `<h2>Gelernt (${done.length})</h2>${done.map(card).join('')}` : ''}
+    ${!lists.length ? `<div class="empty-state"><b>📚</b>Noch keine Listen.<br>Tippe unten auf „Neue Liste“ und scanne eine Buchseite.</div>` : ''}
+    ${open.length ? `<h2>Noch zu lernen · ${open.length}</h2>${open.map(card).join('')}` : ''}
+    ${done.length ? `<h2>Gelernt · ${done.length}</h2>${done.map(card).join('')}` : ''}
     <hr>
     <h2>Daten sichern</h2>
     <p class="note">Deine Listen sind nur in diesem Browser auf diesem Gerät gespeichert. Mit einem Backup kannst du sie sichern oder auf ein anderes Gerät übertragen.</p>
     <div class="row"><button class="btn" id="exp">Backup speichern</button><button class="btn" id="imp">Backup laden</button></div>
     <input type="file" id="impFile" accept="application/json,.json" hidden>`;
+  setDock('<button class="btn primary" id="new">＋ Neue Liste</button>');
   $('#new').onclick = () => viewEditor(null);
   app.querySelectorAll('.listcard').forEach(b => b.onclick = () => viewList(b.dataset.id));
   $('#exp').onclick = exportData;
@@ -218,53 +264,66 @@ function viewList(id){
   setHeader(l.name, viewHome);
   const s = status(l), pct = s.total ? Math.round(s.known/s.total*100) : 0;
   app.innerHTML = `
-    <div class="card">
-      <div class="top row" style="justify-content:space-between;align-items:center">
+    <div class="card hero">
+      <div class="row" style="justify-content:space-between;align-items:center">
         <div class="progress-big"><b>${pct}%</b><span class="meta">${s.known} von ${s.total} gewusst</span></div>
         <span class="badge ${s.key}">${s.label}</span>
       </div>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="meta">${fmtDate(l.date)} · ${langName(l.lang)}${l.lastLearned ? ' · zuletzt gelernt '+fmtDate(l.lastLearned) : ''}</div>
+      <div class="meta" style="margin-top:8px">${fmtDate(l.date)} · ${langName(l.lang)}${l.lastLearned ? ' · zuletzt gelernt '+fmtDate(l.lastLearned) : ''}</div>
     </div>
-    <div class="row">
-      <button class="btn primary" id="lr" ${s.total?'':'disabled'}>Lernen: Aufdecken</button>
-      <button class="btn primary" id="lw" ${s.total?'':'disabled'}>Lernen: Schreiben</button>
+    <div class="tools">
+      <button class="btn" id="edit">✎ Bearbeiten</button>
+      <button class="btn sun" id="addScan">📷 Scan hinzufügen</button>
     </div>
-    <h2>Vokabeln</h2>
-    <div class="card" style="padding:4px 12px">
+    <h2>Vokabeln · ${s.total}</h2>
+    <div class="card" style="padding:4px 14px">
       ${s.total ? `<ul class="wordlist">${l.words.map(w => `
-        <li><span class="s">${esc(w.src)}</span><span class="t">${esc(w.tgt)}</span>
-        <button class="tick ${w.known?'on':''}" data-w="${w.id}" title="Gewusst umschalten">✓</button></li>`).join('')}</ul>`
+        <li><button class="w" data-e="${w.id}" title="Antippen zum Korrigieren"><span class="s">${esc(w.src)}</span><span class="t">${esc(w.tgt)}</span></button>
+        <button class="tick ${w.known?'on':''}" data-w="${w.id}" aria-label="Gewusst umschalten">✓</button></li>`).join('')}</ul>`
       : `<div class="empty-state">Keine Vokabeln in dieser Liste.</div>`}
     </div>
-    <p class="note">Tipp: Mit dem Haken kannst du einzelne Vokabeln manuell als gewusst markieren oder zurücksetzen.</p>
-    <div class="row">
-      <button class="btn" id="edit">Bearbeiten</button>
+    <p class="note">Vokabel antippen, um sie zu korrigieren. Mit dem Haken markierst du sie von Hand als gewusst.</p>
+    <div class="tools" style="margin-top:14px">
       <button class="btn" id="reset">Fortschritt zurücksetzen</button>
-    </div>
-    <div class="row" style="margin-top:10px"><button class="btn danger" id="del">Liste löschen</button></div>`;
+      <button class="btn danger" id="del">Liste löschen</button>
+    </div>`;
+  setDock(`<button class="btn primary" id="lr" ${s.total?'':'disabled'}>👀 Aufdecken</button>
+           <button class="btn bad" id="lw" ${s.total?'':'disabled'}>✍️ Schreiben</button>`, viewHome);
   $('#lr').onclick = () => startLearn(id, 'reveal');
   $('#lw').onclick = () => startLearn(id, 'write');
   $('#edit').onclick = () => viewEditor(id);
+  $('#addScan').onclick = () => viewEditor(id, {scan:true});
   $('#reset').onclick = async () => { if (await ask('Fortschritt dieser Liste zurücksetzen?', 'Zurücksetzen')){ l.words.forEach(w => w.known=false); l.lastLearned=null; save(); viewList(id);} };
   $('#del').onclick = async () => { if (await ask(`Liste „${l.name}“ wirklich löschen?`, 'Löschen')){ db.lists = db.lists.filter(x => x.id !== id); save(); viewHome(); } };
   app.querySelectorAll('.tick').forEach(b => b.onclick = () => {
-    const w = l.words.find(x => x.id === b.dataset.w); w.known = !w.known; save(); viewList(id);
+    const w = l.words.find(x => x.id === b.dataset.w); w.known = !w.known; save();
+    b.classList.toggle('on', w.known);
+    const s2 = status(l), p2 = s2.total ? Math.round(s2.known/s2.total*100) : 0;
+    app.querySelector('.hero .progress-big b').textContent = p2+'%';
+    app.querySelector('.hero .progress-big .meta').textContent = `${s2.known} von ${s2.total} gewusst`;
+    app.querySelector('.hero .bar i').style.width = p2+'%';
+    const bd = app.querySelector('.hero .badge'); bd.className = 'badge '+s2.key; bd.textContent = s2.label;
   });
+  app.querySelectorAll('.w').forEach(b => b.onclick = () => viewEditor(id, {focus:b.dataset.e}));
 }
 
 /* ---------- Liste anlegen / bearbeiten ---------- */
 let draft = null;
-function viewEditor(id){
+function viewEditor(id, opt = {}){
   const l = id ? getList(id) : null;
   draft = l ? JSON.parse(JSON.stringify(l))
             : {id:null, name:'', date:today(), lang: lsGet(KEY+'.lang') || 'eng', words:[]};
-  const back = async () => { if (draft.words.length && !(await ask('Änderungen verwerfen?', 'Verwerfen'))) return; id ? viewList(id) : viewHome(); };
+  const orig = JSON.stringify(draft);
+  const back = async () => {
+    if (JSON.stringify(draft) !== orig && !(await ask('Änderungen verwerfen?', 'Verwerfen'))) return;
+    id ? viewList(id) : viewHome();
+  };
   setHeader(l ? 'Liste bearbeiten' : 'Neue Liste', back);
   app.innerHTML = `
     <div class="card">
-      <label class="f" for="name">Bezeichnung</label>
-      <input type="text" id="name" placeholder="z. B. Unit 3 – Seite 42" value="${esc(draft.name)}">
+      <label class="f" for="name" style="margin-top:0">Bezeichnung</label>
+      <input type="text" id="name" placeholder="z. B. Unidad 1 – Seite 174" value="${esc(draft.name)}">
       <div class="grid2">
         <div><label class="f" for="date">Datum</label><input type="date" id="date" value="${esc(draft.date)}"></div>
         <div><label class="f" for="lang">Fremdsprache</label>
@@ -272,14 +331,11 @@ function viewEditor(id){
       </div>
     </div>
     <div class="card">
-      <div class="row">
-        <button class="btn primary" id="scan">📷 Seite scannen</button>
-        <button class="btn" id="pasteBtn">Text einfügen</button>
-      </div>
       <input type="file" id="scanFile" accept="image/*" hidden>
-      <p class="note">Tipps: Buch flach drücken, von genau oben fotografieren, hell und ohne Schatten. Danach den Vokabelbereich zuschneiden und angeben, welche Spalte was enthält. Mehrere Seiten nacheinander scannen geht – neue Vokabeln werden angehängt.</p>
+      <p class="note" style="margin-top:0">📷 <b>Scannen</b> findest du unten. Tipps: Buch flach drücken, von genau oben fotografieren, hell und ohne Schatten. Danach den Vokabelbereich zuschneiden und angeben, welche Spalte was enthält. Weitere Seiten werden angehängt.</p>
       <div id="ocr" class="ocr" hidden></div>
-      <div id="pasteBox" hidden>
+      <button class="btn block small" id="pasteBtn" style="margin-top:8px">Text einfügen statt scannen</button>
+      <div id="pasteBox" hidden style="margin-top:10px">
         <textarea id="pasteText" placeholder="Eine Vokabel pro Zeile, z. B.&#10;house - Haus&#10;to go - gehen"></textarea>
         <button class="btn block" id="pasteGo" style="margin-top:8px">Übernehmen</button>
       </div>
@@ -287,12 +343,12 @@ function viewEditor(id){
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
         <b id="count"></b>
-        <button class="btn small" id="swap" title="Spalten tauschen">⇄ Spalten tauschen</button>
+        <button class="btn small" id="swap" title="Spalten tauschen">⇄ Tauschen</button>
       </div>
       <table class="words"><thead><tr><th>Deutsch</th><th id="thTgt">${langName(draft.lang)}</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-      <button class="btn block" id="add" style="margin-top:8px">+ Zeile</button>
-    </div>
-    <button class="btn primary block" id="save">Liste speichern</button>`;
+      <button class="btn block" id="add" style="margin-top:10px">＋ Zeile</button>
+    </div>`;
+  setDock(`<button class="btn sun" id="scan">📷 Scannen</button><button class="btn primary" id="save">✓ Speichern</button>`, back);
 
   $('#name').oninput = e => draft.name = e.target.value;
   $('#date').oninput = e => draft.date = e.target.value;
@@ -309,12 +365,17 @@ function viewEditor(id){
   $('#add').onclick = () => { draft.words.push(newWord('','')); renderRows(); const ins = app.querySelectorAll('#rows tr:last-child input'); ins[0] && ins[0].focus(); };
   $('#save').onclick = saveDraft;
   renderRows();
+  if (opt.focus){
+    const tr = app.querySelector(`#rows tr[data-id="${opt.focus}"]`);
+    if (tr){ tr.classList.add('hl'); tr.scrollIntoView({block:'center'}); tr.querySelector('input').focus({preventScroll:true}); }
+  }
+  if (opt.scan) $('#scanFile').click();
 }
 
 function newWord(src, tgt){ return {id:uid(), src, tgt, known:false}; }
 
 function renderRows(){
-  $('#rows').innerHTML = draft.words.map((w,i) => `<tr>
+  $('#rows').innerHTML = draft.words.map((w,i) => `<tr data-id="${w.id}">
     <td><input type="text" data-i="${i}" data-k="src" value="${esc(w.src)}" class="${w.src.trim()?'':'missing'}"></td>
     <td><input type="text" data-i="${i}" data-k="tgt" value="${esc(w.tgt)}" class="${w.tgt.trim()?'':'missing'}" autocapitalize="off"></td>
     <td><button class="del" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('');
@@ -666,7 +727,7 @@ async function scanImage(file){
   try{ src = await loadImageCanvas(file); }catch(e){ return info(e.message); }
   const cut = await cropDialog(src);
   if (!cut) return;
-  const box = $('#ocr'); box.hidden = false;
+  const box = $('#ocr'); box.hidden = false; box.scrollIntoView({block:'start', behavior:'smooth'});
   const show = (t, p) => box.innerHTML = `${esc(t)}${p!=null ? `<div class="bar"><i style="width:${Math.round(p*100)}%"></i></div>` : ''}`;
   const labels = {'loading tesseract core':'Texterkennung wird geladen…','initializing tesseract':'Starte…','loading language traineddata':'Sprachdaten werden geladen (nur beim ersten Mal)…','initializing api':'Starte…','recognizing text':'Text wird erkannt…'};
   $('#scan').disabled = true;
@@ -738,36 +799,54 @@ async function startLearn(id, mode, onlyIds){
 
 function renderLearn(){
   const l = getList(S.id);
-  setHeader(l.name, () => { S = null; viewList(l.id); });
+  const quit = () => { S = null; viewList(l.id); };
+  setHeader(l.name, quit);
   if (S.i >= S.queue.length) return renderSummary(l);
   const w = l.words.find(x => x.id === S.queue[S.i]);
-  const tabs = `<div class="toggle"><button data-m="reveal" class="${S.mode==='reveal'?'on':''}">Aufdecken</button><button data-m="write" class="${S.mode==='write'?'on':''}">Schreiben</button></div>
-    <div class="counter">${S.i+1} / ${S.queue.length} · ✓ ${S.right.length} · ✗ ${S.wrong.length}</div>`;
+  const tabs = `<div class="toggle"><button data-m="reveal" class="${S.mode==='reveal'?'on':''}">👀 Aufdecken</button><button data-m="write" class="${S.mode==='write'?'on':''}">✍️ Schreiben</button></div>
+    <div class="counter"><span>${S.i+1} / ${S.queue.length}</span><span class="g">✓ ${S.right.length}</span><span class="r">✗ ${S.wrong.length}</span></div>`;
 
   if (S.mode === 'reveal'){
-    app.innerHTML = `${tabs}<div class="card learn">
-      <div class="lbl">Deutsch</div><div class="word">${esc(w.src)}</div>
-      <div class="reveal"><div class="lbl">${esc(langName(l.lang))}</div>
-        <div class="word tgt" id="tgt" style="opacity:0;filter:blur(10px)">${esc(w.tgt)}</div></div>
-      <input type="range" class="slider" id="slider" min="0" max="100" value="0" aria-label="Aufdecken">
-      <div class="hint" id="hint">→ Schieben zum Aufdecken</div>
-      <div class="row"><button class="btn bad" id="no">✗ Noch nicht</button><button class="btn ok" id="yes" disabled>✓ Kann ich</button></div>
-    </div>`;
-    const sl = $('#slider'), t = $('#tgt');
-    sl.oninput = () => {
-      const v = sl.value/100;
-      t.style.opacity = v; t.style.filter = `blur(${(1-v)*10}px)`;
-      if (v >= .8){ $('#yes').disabled = false; $('#hint').textContent = 'Gewusst?'; }
+    app.innerHTML = `${tabs}<div class="learnrow">
+      <div class="card learn">
+        <div class="lbl">Deutsch</div><div class="word">${esc(w.src)}</div>
+        <div class="reveal"><div class="lbl">${esc(langName(l.lang))}</div>
+          <div class="word tgt" id="tgt" style="opacity:0;filter:blur(12px)">${esc(w.tgt)}</div></div>
+      </div>
+      <div class="vwrap">
+        <div class="vhint" id="hint">nach unten<br>ziehen</div>
+        <div class="vslider" id="vs" role="slider" tabindex="0" aria-label="Fremdwort aufdecken" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="vfill" id="vf"></div><div class="vthumb" id="vt">↓</div>
+        </div>
+      </div></div>`;
+    setDock(`<button class="btn bad" id="no">✗ Noch nicht</button><button class="btn ok" id="yes" disabled>✓ Kann ich</button>`, quit);
+    const vs = $('#vs'), vt = $('#vt'), vf = $('#vf'), t = $('#tgt');
+    let v = 0, drag = false;
+    const set = nv => {
+      v = Math.max(0, Math.min(1, nv));
+      const travel = vs.clientHeight - 64;
+      vt.style.transform = `translateY(${v*travel}px)`;
+      vf.style.height = (v*travel + 64) + 'px';
+      t.style.opacity = v; t.style.filter = `blur(${(1-v)*12}px)`;
+      vs.setAttribute('aria-valuenow', Math.round(v*100));
+      if (v >= .8){ $('#yes').disabled = false; $('#hint').innerHTML = 'Gewusst?'; vt.textContent = '✓'; }
     };
+    const fromY = y => { const r = vs.getBoundingClientRect(); return (y - r.top - 32) / (r.height - 64); };
+    vs.addEventListener('pointerdown', e => { drag = true; vs.setPointerCapture(e.pointerId); set(Math.max(v, fromY(e.clientY))); e.preventDefault(); });
+    vs.addEventListener('pointermove', e => { if (drag) set(fromY(e.clientY)); });
+    const end = () => { drag = false; if (v >= .8) set(1); };
+    vs.addEventListener('pointerup', end); vs.addEventListener('pointercancel', end);
+    vs.addEventListener('keydown', e => { if (e.key === 'ArrowDown'){ set(v+.25); e.preventDefault(); } if (e.key === 'ArrowUp'){ set(v-.25); e.preventDefault(); } });
     $('#yes').onclick = () => answer(w, true);
     $('#no').onclick = () => answer(w, false);
   } else {
-    app.innerHTML = `${tabs}<div class="card learn">
+    app.innerHTML = `${tabs}<div class="card learn" style="min-height:0">
       <div class="lbl">Deutsch</div><div class="word">${esc(w.src)}</div>
       <input type="text" class="answer" id="ans" placeholder="${esc(langName(l.lang))} schreiben…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
       <div class="feedback" id="fb"></div>
       <div class="row" id="actions"><button class="btn" id="skip">Weiß ich nicht</button><button class="btn primary" id="check">Prüfen</button></div>
     </div>`;
+    setDock('', quit);
     const ans = $('#ans'); ans.focus();
     const doCheck = () => {
       if (S.busy) return;
@@ -809,15 +888,14 @@ function renderSummary(l){
   const s = status(l);
   app.innerHTML = `<div class="card summary">
     <div class="big">${S.right.length}/${S.queue.length}</div>
-    <p>${S.wrong.length ? `${S.wrong.length} Vokabel${S.wrong.length===1?'':'n'} noch nicht gewusst.` : 'Alles gewusst – stark! 🎉'}</p>
+    <p style="font-weight:800;font-size:1.15rem">${S.wrong.length ? `${S.wrong.length} Vokabel${S.wrong.length===1?'':'n'} noch nicht gewusst.` : 'Alles gewusst – stark! 🎉'}</p>
     <p class="meta">Gesamte Liste: ${s.known} von ${s.total} gewusst${s.key==='done' ? ' – Liste ist gelernt.' : ''}</p>
-    <div class="row" style="margin-top:18px;flex-direction:column">
-      ${S.wrong.length ? `<button class="btn primary" id="again">Falsche wiederholen</button>` : ''}
-      <button class="btn" id="toList">Zur Liste</button>
-      <button class="btn" id="toHome">Zur Übersicht</button>
-    </div></div>`;
+    <button class="btn block" id="toHome" style="margin-top:18px">Zur Übersicht</button>
+  </div>`;
+  const toList = () => { S=null; viewList(l.id); };
+  setDock(S.wrong.length ? `<button class="btn primary" id="again">↻ Falsche wiederholen</button>` : `<button class="btn primary" id="toList">Zur Liste</button>`, toList);
   if (S.wrong.length) $('#again').onclick = () => startLearn(l.id, S.mode, [...S.wrong]);
-  $('#toList').onclick = () => { S=null; viewList(l.id); };
+  else $('#toList').onclick = toList;
   $('#toHome').onclick = () => { S=null; viewHome(); };
 }
 
