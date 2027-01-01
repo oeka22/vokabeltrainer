@@ -39,7 +39,8 @@
     viewHome();
     await new Promise(r => setTimeout(r, 500));
     const dock = $('#dock').getBoundingClientRect(), head = document.querySelector('header');
-    out.layout = { w: innerWidth, h: innerHeight, scrollW: document.documentElement.scrollWidth, headerPadTop: getComputedStyle(head).paddingTop, titleTop: Math.round($('#title').getBoundingClientRect().top), dockBottom: Math.round(dock.bottom), dockPadBottom: getComputedStyle($('#dock')).paddingBottom };
+    const probe = document.createElement('i'); probe.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(probe);
+    out.layout = { safe: getComputedStyle(probe).padding, screen: screen.width + 'x' + screen.height, w: innerWidth, h: innerHeight, scrollW: document.documentElement.scrollWidth, headerPadTop: getComputedStyle(head).paddingTop, titleTop: Math.round($('#title').getBoundingClientRect().top), dockBottom: Math.round(dock.bottom), dockPadBottom: getComputedStyle($('#dock')).paddingBottom };
     need(out.layout.scrollW <= out.layout.w, 'Kein seitliches Scrollen');
     out.ok = !out.errors;
   } catch (e) { out.error = String(e && e.message || e); }

@@ -72,4 +72,4 @@ jobs:
           test -f "$RUNNER_TEMP/dd2/Build/Products/Release-iphoneos/App.app/PrivacyInfo.xcprivacy"
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: ios-test, path: '${{ runner.temp }}/ios.png', if-no-files-found: ignore }
+        with: { name: ios-test, path: '${{ runner.temp }}/ios-*.png', if-no-files-found: ignore }
