@@ -126,7 +126,7 @@ hr{border:0;border-top:2px dashed var(--line);margin:24px 0}
 .cropctl{padding:10px 14px 14px;display:flex;flex-direction:column;gap:10px;max-width:720px;width:100%;margin:0 auto}
 .colrow{background:#fff;border-radius:16px;padding:12px;margin-top:10px}
 .colhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.colhead span{font-weight:800;white-space:nowrap}
+.colhead span{flex:none;font-weight:800;white-space:nowrap}
 .colhead select{padding:10px}
 .colprev{font-size:.88rem;color:var(--muted);line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .dlg{position:fixed;inset:0;background:rgba(43,37,64,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom));z-index:50}
@@ -141,11 +141,33 @@ hr{border:0;border-top:2px dashed var(--line);margin:24px 0}
 <nav id="dock" hidden></nav>
 
 <script>
+/* ---------- Store-App (Android/iOS) oder Browser? ---------- */
+/* In der Store-App stellt Capacitor „window.Capacitor“ bereit (siehe Ordner native/). Im Browser bleibt alles wie gehabt. */
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const PLATFORM = NATIVE ? Capacitor.getPlatform() : 'web';
+const plugin = name => Capacitor.registerPlugin(name);
+const Files = NATIVE ? plugin('Filesystem') : null;
+
 /* ---------- Speicher ---------- */
 const KEY = 'vokabeltrainer.v1';
 let db = load();
 function load(){ try{ return JSON.parse(lsGet(KEY)) || {lists:[]}; }catch(e){ return {lists:[]}; } }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ info('Speichern fehlgeschlagen: '+e.message); } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ if (!NATIVE) info('Speichern fehlgeschlagen: '+e.message); } mirror(); }
+/* Store-App: zusätzlich als Datei sichern, weil das System den Browser-Speicher bei Platzmangel leeren darf */
+const MIRROR = {path:'vokabeltrainer.json', directory:'DATA', encoding:'utf8'};
+let mirroring = Promise.resolve();
+function mirror(){
+  if (!NATIVE) return;
+  const data = JSON.stringify(db);
+  mirroring = mirroring.then(() => Files.writeFile({...MIRROR, data})).catch(e => info('Speichern fehlgeschlagen: '+e.message));
+}
+async function restoreMirror(){
+  if (!NATIVE || lsGet(KEY)) return;
+  try{
+    const d = JSON.parse((await Files.readFile(MIRROR)).data);
+    if (d && Array.isArray(d.lists)){ db = d; lsSet(KEY, JSON.stringify(db)); }
+  }catch(e){}   // erster Start: noch keine Datei
+}
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 /* eigene Dialoge statt alert/confirm */
@@ -221,18 +243,47 @@ function viewHome(){
     ${done.length ? `<h2>Gelernt · ${done.length}</h2>${done.map(card).join('')}` : ''}
     <hr>
     <h2>Daten sichern</h2>
-    <p class="note">Deine Listen sind nur in diesem Browser auf diesem Gerät gespeichert. Mit einem Backup kannst du sie sichern oder auf ein anderes Gerät übertragen.</p>
+    <p class="note">Deine Listen sind nur ${NATIVE ? 'in dieser App' : 'in diesem Browser'} auf diesem Gerät gespeichert. Mit einem Backup kannst du sie sichern oder auf ein anderes Gerät übertragen.</p>
     <div class="row"><button class="btn" id="exp">Backup speichern</button><button class="btn" id="imp">Backup laden</button></div>
-    <input type="file" id="impFile" accept="application/json,.json" hidden>`;
+    <input type="file" id="impFile" accept="${NATIVE ? '*/*' : 'application/json,.json'}" hidden>
+    <button class="btn block small" id="about" style="margin-top:14px">ℹ️ Über die App &amp; Datenschutz</button>`;
   setDock('<button class="btn primary" id="new">＋ Neue Liste</button>');
   $('#new').onclick = () => viewEditor(null);
   app.querySelectorAll('.listcard').forEach(b => b.onclick = () => viewList(b.dataset.id));
   $('#exp').onclick = exportData;
+  $('#about').onclick = viewAbout;
   $('#imp').onclick = () => $('#impFile').click();
   $('#impFile').onchange = e => importData(e.target.files[0]);
 }
 
+/* ---------- Über die App & Datenschutz ---------- */
+function viewAbout(){
+  setHeader('Über die App', viewHome);
+  const link = 'href="https://oeka22.github.io/vokabeltrainer/datenschutz.html" target="_blank" rel="noopener"';
+  app.innerHTML = `
+    <div class="card">
+      <b>Deine Daten bleiben bei dir</b>
+      <p>Vokabeln, Fotos und Lernstand bleiben auf diesem Gerät. Es gibt keine Anmeldung, keine Werbung und keine Auswertung deiner Nutzung.</p>
+      <p>${NATIVE ? 'Die Texterkennung ist in der App enthalten und läuft ganz ohne Internet.'
+                  : 'Die Texterkennung läuft in deinem Browser. Nur die Schrift und das Erkennungsprogramm werden aus dem Internet geladen.'}</p>
+      <p style="margin-bottom:0"><a ${link} style="color:var(--pri);font-weight:800">Datenschutzerklärung öffnen</a></p>
+    </div>
+    <div class="card">
+      <b>Verwendete Bausteine</b>
+      <p style="margin-bottom:0">Texterkennung: Tesseract und Tesseract.js (Apache-Lizenz 2.0). Schrift: Nunito (SIL Open Font License 1.1).${NATIVE ? ' App-Rahmen: Capacitor (MIT-Lizenz).' : ''}</p>
+    </div>`;
+  setDock('', viewHome);
+}
+
+/* Store-App: Backup über das Teilen-Menü (Dateien, Drive, Mail …) */
+async function shareBackup(){
+  try{
+    const {uri} = await Files.writeFile({path:`vokabeln-backup-${today()}.json`, data:JSON.stringify(db, null, 1), directory:'CACHE', encoding:'utf8'});
+    await plugin('Share').share({title:'Vokabeltrainer-Backup', files:[uri]});
+  }catch(e){ if (!/cancel/i.test(e.message)) info('Backup fehlgeschlagen: '+e.message); }
+}
 function exportData(){
+  if (NATIVE) return shareBackup();
   const blob = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -353,7 +404,7 @@ function viewEditor(id, opt = {}){
   $('#name').oninput = e => draft.name = e.target.value;
   $('#date').oninput = e => draft.date = e.target.value;
   $('#lang').onchange = e => { draft.lang = e.target.value; lsSet(KEY+'.lang', draft.lang); $('#thTgt').textContent = langName(draft.lang); };
-  $('#scan').onclick = () => $('#scanFile').click();
+  $('#scan').onclick = pickPhoto;
   $('#scanFile').onchange = async e => { const f = e.target.files[0]; e.target.value=''; if (f) await scanImage(f); };
   $('#pasteBtn').onclick = () => { const b = $('#pasteBox'); b.hidden = !b.hidden; if (!b.hidden) $('#pasteText').focus(); };
   $('#pasteGo').onclick = () => {
@@ -369,7 +420,26 @@ function viewEditor(id, opt = {}){
     const tr = app.querySelector(`#rows tr[data-id="${opt.focus}"]`);
     if (tr){ tr.classList.add('hl'); tr.scrollIntoView({block:'center'}); tr.querySelector('input').focus({preventScroll:true}); }
   }
-  if (opt.scan) $('#scanFile').click();
+  if (opt.scan) pickPhoto();
+}
+
+/* Foto wählen. iPhone und Browser fragen selbst nach Kamera oder Galerie, die Android-App nicht. */
+function pickPhoto(){
+  const f = $('#scanFile');
+  if (PLATFORM !== 'android') return f.click();
+  const d = document.createElement('div'); d.className = 'dlg';
+  d.innerHTML = `<div class="dlgbox" role="dialog"><p>Woher kommt das Foto?</p>
+    <button class="btn sun block" data-v="cam">📷 Foto aufnehmen</button>
+    <button class="btn block" data-v="gal" style="margin-top:10px">🖼️ Aus der Galerie</button>
+    <button class="btn block" data-v="0" style="margin-top:10px">Abbrechen</button></div>`;
+  d.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    d.remove();
+    if (b.dataset.v === '0') return;
+    if (b.dataset.v === 'cam') f.setAttribute('capture', 'environment'); else f.removeAttribute('capture');
+    f.click();
+  };
+  document.body.appendChild(d);
 }
 
 function newWord(src, tgt){ return {id:uid(), src, tgt, known:false}; }
@@ -734,8 +804,11 @@ async function scanImage(file){
   try{
     show('Bild wird vorbereitet…', 0);
     const canvas = prepCanvas(cut);
-    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    // Store-App: alles liegt in der App (offline), im Browser kommt es vom CDN
+    if (!window.Tesseract) await loadScript(NATIVE ? 'tess/tesseract.min.js' : 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    const local = NATIVE ? {workerPath:'tess/worker.min.js', corePath:'tess', langPath:'tess/lang', gzip:false, cacheMethod:'none', workerBlobURL:false} : {};
     const worker = await Tesseract.createWorker(`${draft.lang}+deu`, 1, {
+      ...local,
       logger: m => { if (m.status) show(labels[m.status] || m.status, m.progress); }
     });
     await worker.setParameters({tessedit_pageseg_mode:'6', preserve_interword_spaces:'1'});
@@ -916,7 +989,20 @@ function checkAnswer(input, target){
   return 'wrong';
 }
 
+/* Store-App: Zurück-Taste von Android und Farbe der Systemleisten */
+function nativeBack(){
+  const top = document.querySelector('.dlg:last-of-type');
+  const b = top ? (top.querySelector('[data-v="0"]') || top.querySelector('button'))
+                : ($('#cNo') || $('#dBack') || ($('#back').hidden ? null : $('#back')));
+  if (b) b.click(); else plugin('App').minimizeApp();
+}
+if (PLATFORM === 'android'){
+  plugin('App').addListener('backButton', nativeBack);
+  plugin('SystemBars').setStyle({bar:'NavigationBar', style:'LIGHT'}).catch(()=>{});
+}
+
 viewHome();
+if (NATIVE && !lsGet(KEY)) restoreMirror().then(viewHome);
 </script>
 </body>
 </html>
