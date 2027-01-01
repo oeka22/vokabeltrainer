@@ -1,0 +1,75 @@
+name: App prüfen
+# Baut die Store-App nach jeder Änderung und testet sie im Android-Emulator und im iPhone-Simulator.
+on:
+  pull_request:
+    paths: ['index.html', 'native/**', '.github/workflows/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-pruefen-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: native
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && node build.mjs --selftest && npx cap sync android
+      - name: Store-Fassung bauen (Wegwerf-Schlüssel nur für den Test)
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/test.jks
+          KEYSTORE_PASSWORD: nur-fuer-den-test
+        run: |
+          keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias upload -keyalg RSA -keysize 2048 -validity 2 -dname CN=Test
+          cd android && ./gradlew --no-daemon assembleRelease bundleRelease
+          ls -l app/build/outputs/apk/release app/build/outputs/bundle/release
+          echo "::notice title=Android-Größe::$(du -h app/build/outputs/bundle/release/*.aab | cut -f1)"
+      - name: Emulator beschleunigen
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: native
+          script: ./test/android.sh android/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: android-test, path: '${{ runner.temp }}/android.*', if-no-files-found: ignore }
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci && node build.mjs --selftest && npx cap sync ios
+      - name: Für den Simulator bauen
+        working-directory: native/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning: .*(Info.plist|Privacy|icon)|BUILD" 
+      - name: Im iPhone-Simulator testen
+        run: ./test/ios.sh "$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name App.app | head -1)"
+      - name: Für echte Geräte bauen (ohne Signatur)
+        working-directory: native/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -derivedDataPath "$RUNNER_TEMP/dd2" CODE_SIGNING_ALLOWED=NO build | grep -E "error|BUILD"
+          test -f "$RUNNER_TEMP/dd2/Build/Products/Release-iphoneos/App.app/PrivacyInfo.xcprivacy"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: ios-test, path: '${{ runner.temp }}/ios-*.png', if-no-files-found: ignore }

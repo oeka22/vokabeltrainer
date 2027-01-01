@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.oeka22.vokabeltrainer",
+  "appName": "Vokabeltrainer",
+  "webDir": "www",
+  "backgroundColor": "#fff6ee",
+  "plugins": {
+    "SystemBars": { "style": "DARK" }
+  }
+}

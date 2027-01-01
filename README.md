@@ -1,14 +1,15 @@
 # Vokabeltrainer
 
-Einfache Browser-App zum Vokabellernen – läuft auf Handy, Tablet und PC, ohne Installation und ohne Server.
+Einfache Browser-App zum Vokabellernen – läuft auf Handy, Tablet und PC, ohne Installation und ohne Server. Für die Bedienung mit einer Hand (Daumen) gebaut.
 
 ## Funktionen
 
-- **Seite scannen:** Foto einer Buchseite → Vokabeln werden per Texterkennung (Tesseract.js, direkt im Browser) in eine Liste übernommen. Danach kurz prüfen und korrigieren.
+- **Seite scannen:** Foto einer Buchseite → zuschneiden (auch drehen) → Texterkennung direkt im Browser (Tesseract.js) → Spalten zuordnen (Fremdsprache / Deutsch / Beides in einer Zeile / Ignorieren) → Vokabeln prüfen und korrigieren.
 - **Text einfügen** oder Vokabeln von Hand eintippen.
-- **Listen mit Bezeichnung und Datum** speichern.
+- **Listen mit Bezeichnung, Datum und Fremdsprache** speichern.
 - **Übersicht** mit „Noch zu lernen“ und „Gelernt“, Fortschrittsbalken und Status (Neu / In Arbeit / Gelernt).
-- **Lernen: Aufdecken** – Deutsch ist sichtbar, mit dem Schieber wird das Fremdwort aufgedeckt, dann „Kann ich“ oder „Noch nicht“.
+- **Listen nachträglich bearbeiten:** Vokabel antippen zum Korrigieren, „Scan hinzufügen“ hängt weitere Seiten an.
+- **Lernen: Aufdecken** – Deutsch ist sichtbar, mit dem senkrechten Schieber rechts (nach unten ziehen) wird das Fremdwort aufgedeckt, dann „Kann ich“ oder „Noch nicht“.
 - **Lernen: Schreiben** – Fremdwort eintippen; richtig geschrieben = automatisch als gewusst markiert.
 - **Backup** als JSON-Datei speichern und laden (z. B. zum Übertragen auf ein anderes Gerät).
 
@@ -31,6 +32,18 @@ Im **localStorage** des Browsers – also lokal auf dem jeweiligen Gerät, in ge
 
 ## Hinweise zum Scannen
 
-- Nur den Vokabelteil fotografieren, gerade und gut beleuchtet.
-- Erwartet wird: links Fremdwort, rechts Deutsch (wie in den meisten Schulbüchern). Wenn's andersrum ist: „⇄ Spalten tauschen“.
+- Buch flach drücken, von genau oben fotografieren, hell und ohne Schatten.
+- Beim Zuschneiden nur den Vokabelbereich markieren: Überschriften, Seitenzahlen, Nachbarseite und Notizkästen weglassen.
+- Die App schlägt vor, welche Spalte Deutsch und welche die Fremdsprache ist – bei Bedarf im Auswahlfeld umstellen.
 - Beim ersten Scan werden die Sprachdaten geladen (einige MB), danach geht's schneller.
+
+## Apps für Google Play und App Store
+
+Der Ordner `native/` verpackt dieselbe `index.html` mit [Capacitor](https://capacitorjs.com) als Android- und iPhone-App. Schrift, Texterkennung und Sprachdaten sind dort eingebaut, die App läuft ohne Internet.
+
+- `index.html` bleibt die einzige Quelle. `native/build.mjs` macht daraus den App-Inhalt.
+- **App prüfen** (automatisch bei jedem Pull Request) baut beide Apps und testet sie im Emulator.
+- **Store-Version bauen** (von Hand unter *Actions*) erzeugt die signierte Datei für Google Play und lädt die iPhone-App zu App Store Connect hoch.
+- Versionsname: `version` in `native/package.json`. Die Build-Nummer zählt automatisch hoch.
+- Icon, Banner und Screenshots: `native/store/`, neu erzeugen mit `node native/scripts/grafiken.cjs`.
+- Zugangsdaten stehen nur in den GitHub-Secrets, nie im Repository.
